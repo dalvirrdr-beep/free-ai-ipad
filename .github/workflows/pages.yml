@@ -1,30 +1,22 @@
-name: Deploy Pages
+name: Publish gh-pages
 on:
   push:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
-  pages: write
-  id-token: write
-concurrency:
-  group: pages
-  cancel-in-progress: true
+  contents: write
 jobs:
-  deploy:
+  publish:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.d.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - run: pip install pillow && python gen_icons.py
-      - uses: actions/configure-pages@v5
-        with:
-          enablement: true
-      - run: mkdir _site && cp index.html app.js style.css manifest.json service-worker.js *.png _site/
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
-      - id: d
-        uses: actions/deploy-pages@v4
+      - run: |
+          mkdir _site && cp index.html app.js style.css manifest.json service-worker.js *.png _site/
+          touch _site/.nojekyll
+          cd _site
+          git init -b gh-pages
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A && git commit -m "Publish"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" gh-pages
